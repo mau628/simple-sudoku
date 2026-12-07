@@ -16,6 +16,16 @@
       </div>
     </fieldset>
 
+    <label class="sdk-hints">
+      <input v-model="hints" class="sdk-hints__input" type="checkbox" role="switch"
+        aria-describedby="sdk-hints-desc" />
+      <span class="sdk-hints__track" aria-hidden="true"></span>
+      <span class="sdk-hints__text">
+        <span class="sdk-hints__label">Hints</span>
+        <span id="sdk-hints-desc" class="sdk-hints__desc">Row, column and box guide; numbers left</span>
+      </span>
+    </label>
+
     <div class="sdk-grid" role="group" aria-label="Board" aria-describedby="sdk-status" @keydown="onGridKeydown"
       @mouseleave="hovered = null" @focusin="gridHasFocus = true" @focusout="gridHasFocus = false">
       <div v-for="box in boxes" :key="box.index" class="sdk-box">
@@ -48,7 +58,7 @@
           <path d="m5 11 9 9" />
         </svg>
         <span v-else>{{ number.Value }}</span>
-        <span v-if="number.Remaining > 0" class="sdk-pad__badge" aria-hidden="true">{{ number.Remaining }}</span>
+        <span v-if="hints && number.Remaining > 0" class="sdk-pad__badge" aria-hidden="true">{{ number.Remaining }}</span>
       </button>
     </div>
 
@@ -100,6 +110,19 @@ const localLevel = parseInt(getStorage(levelStorageKey, '2'));
 const level = ref(levels[localLevel]?.value ?? levels[2].value);
 const selectedLevel = ref(level.value);
 const mainGrid = ref<Cell[][]>([]);
+
+// Hints (row/column/box guide and numbers left) start off on the two hardest
+// levels. Turning them on or off is remembered for each level.
+const hintsStorageKey = 'sdk-hints';
+const hintsByDefault = (lvl: number) => levels.findIndex(l => l.value === lvl) < levels.length - 2;
+const hintsByLevel = ref<Record<number, boolean>>(getStorage(hintsStorageKey, {}));
+const hints = computed({
+  get: () => hintsByLevel.value[level.value] ?? hintsByDefault(level.value),
+  set: (on: boolean) => {
+    hintsByLevel.value = { ...hintsByLevel.value, [level.value]: on };
+    setStorage(hintsStorageKey, hintsByLevel.value);
+  },
+});
 const buttons = ref<ButtonPicker[]>(
   Array.from({ length: 9 }, (_, i) => ({ Value: i + 1, Selected: false, Remaining: 0 }))
     .concat({ Value: -1, Selected: false, Remaining: 0 })
@@ -123,7 +146,7 @@ const active = computed(() => hovered.value ?? (gridHasFocus.value ? focused.val
 const sameBox = (a: Position, b: Position) =>
   Math.floor(a.row / 3) === Math.floor(b.row / 3) && Math.floor(a.col / 3) === Math.floor(b.col / 3);
 const isRelated = (pos: Position) => {
-  const a = active.value;
+  const a = hints.value ? active.value : null;
   return !!a && (a.row === pos.row || a.col === pos.col || sameBox(a, pos));
 };
 
@@ -142,7 +165,7 @@ const status = computed(() => {
     return 'Eraser: select your numbers to clear them.';
   }
   return number.Remaining > 0
-    ? `Placing ${number.Value}: ${number.Remaining} left.`
+    ? (hints.value ? `Placing ${number.Value}: ${number.Remaining} left.` : `Placing ${number.Value}.`)
     : `All nine ${number.Value}s are on the board.`;
 });
 
@@ -372,6 +395,77 @@ $lines: 18px;
   }
 }
 
+// Hints switch: a native checkbox with role="switch", drawn as a track and thumb
+.sdk-hints {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+
+.sdk-hints__input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sdk-hints__track {
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  height: 1.375rem;
+  border-radius: 999px;
+  // Border keeps the off state visible against the page (WCAG 1.4.11)
+  border: 1px solid var(--bulma-text-weak);
+  background-color: var(--bulma-background);
+  transition: background-color 0.15s, border-color 0.15s;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: calc(1.375rem - 6px);
+    height: calc(1.375rem - 6px);
+    border-radius: 50%;
+    background-color: var(--bulma-text-weak);
+    transition: transform 0.15s, background-color 0.15s;
+  }
+}
+
+.sdk-hints__input:checked + .sdk-hints__track {
+  border-color: var(--bulma-primary);
+  background-color: var(--bulma-primary);
+
+  &::after {
+    background-color: var(--bulma-primary-invert);
+    transform: translateX(calc(2.5rem - 1.375rem));
+  }
+}
+
+.sdk-hints__input:focus-visible + .sdk-hints__track {
+  outline: 2px solid var(--bulma-link);
+  outline-offset: 2px;
+}
+
+.sdk-hints__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.sdk-hints__label {
+  color: var(--bulma-text-strong);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.sdk-hints__desc {
+  color: var(--bulma-text-weak);
+  font-size: 0.75rem;
+}
+
 // Board: the backgrounds showing through the gaps draw the lines
 .sdk-grid {
   display: grid;
@@ -464,7 +558,9 @@ $lines: 18px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sdk-levels__option span {
+  .sdk-levels__option span,
+  .sdk-hints__track,
+  .sdk-hints__track::after {
     transition: none;
   }
 }
