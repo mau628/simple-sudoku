@@ -22,7 +22,7 @@
       <span class="sdk-hints__track" aria-hidden="true"></span>
       <span class="sdk-hints__text">
         <span class="sdk-hints__label">Hints</span>
-        <span id="sdk-hints-desc" class="sdk-hints__desc">Row, column and box guide; numbers left</span>
+        <span id="sdk-hints-desc" class="sdk-hints__desc">Row, column and box guide, matching numbers, numbers left</span>
       </span>
     </label>
 
@@ -34,7 +34,7 @@
             'sdk-cell',
             {
               'is-fixed': cell(pos).Visible,
-              'is-highlighted': cell(pos).IsHighlighted,
+              'is-highlighted': cell(pos).IsHighlighted && (hints || selected?.Value === -1),
               'is-related': isRelated(pos),
             }
           ]" :tabindex="pos.key === focused.key ? 0 : -1" :aria-label="cellLabel(pos)" @click="onCellClick(pos)"
@@ -111,8 +111,9 @@ const level = ref(levels[localLevel]?.value ?? levels[2].value);
 const selectedLevel = ref(level.value);
 const mainGrid = ref<Cell[][]>([]);
 
-// Hints (row/column/box guide and numbers left) start off on the two hardest
-// levels. Turning them on or off is remembered for each level.
+// Hints (row/column/box guide, highlight of the selected number and numbers
+// left) start off on the two hardest levels. Turning them on or off is
+// remembered for each level. The eraser still highlights the player's cells.
 const hintsStorageKey = 'sdk-hints';
 const hintsByDefault = (lvl: number) => levels.findIndex(l => l.value === lvl) < levels.length - 2;
 const hintsByLevel = ref<Record<number, boolean>>(getStorage(hintsStorageKey, {}));
