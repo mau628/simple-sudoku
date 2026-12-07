@@ -2,7 +2,21 @@
   <section class="sdk" aria-labelledby="sdk-title">
     <header class="sdk-toolbar">
       <h1 id="sdk-title" class="sdk-title">Simple Sudoku</h1>
-      <button class="button is-primary" type="button" @click="requestNewGame()">New game</button>
+      <div class="sdk-toolbar__actions">
+        <label class="sdk-hints">
+          <span class="sdk-hints__label">Hints</span>
+          <input v-model="hints" class="sdk-hints__input" type="checkbox" role="switch" />
+          <span class="sdk-hints__track" aria-hidden="true"></span>
+        </label>
+        <button class="button is-primary sdk-new" type="button" aria-label="New game" title="New game"
+          @click="requestNewGame()">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+        </button>
+      </div>
     </header>
 
     <fieldset class="sdk-levels">
@@ -15,16 +29,6 @@
         </label>
       </div>
     </fieldset>
-
-    <label class="sdk-hints">
-      <input v-model="hints" class="sdk-hints__input" type="checkbox" role="switch"
-        aria-describedby="sdk-hints-desc" />
-      <span class="sdk-hints__track" aria-hidden="true"></span>
-      <span class="sdk-hints__text">
-        <span class="sdk-hints__label">Hints</span>
-        <span id="sdk-hints-desc" class="sdk-hints__desc">Row, column and box guide, matching numbers, numbers left</span>
-      </span>
-    </label>
 
     <div class="sdk-grid" role="group" aria-label="Board" aria-describedby="sdk-status" @keydown="onGridKeydown"
       @mouseleave="hovered = null" @focusin="gridHasFocus = true" @focusout="gridHasFocus = false">
@@ -44,8 +48,6 @@
       </div>
     </div>
 
-    <p id="sdk-status" class="sdk-status" aria-live="polite">{{ status }}</p>
-
     <div class="sdk-pad" role="group" aria-label="Numbers">
       <button v-for="number in buttons" :key="number.Value" class="button sdk-pad__button" type="button"
         :class="{ 'is-primary': number.Selected }" :aria-pressed="number.Selected"
@@ -61,6 +63,8 @@
         <span v-if="hints && number.Remaining > 0" class="sdk-pad__badge" aria-hidden="true">{{ number.Remaining }}</span>
       </button>
     </div>
+
+    <p id="sdk-status" class="sdk-status" aria-live="polite">{{ status }}</p>
 
     <AppDialog ref="dialog" />
   </section>
@@ -328,6 +332,19 @@ $lines: 18px;
   margin-bottom: 1rem;
 }
 
+.sdk-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+// Icon-only, square like the number pad buttons
+.sdk-new {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+
 .sdk-title {
   color: var(--bulma-text-strong);
   font-size: 1.5rem;
@@ -400,8 +417,7 @@ $lines: 18px;
 .sdk-hints {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  margin-bottom: 1rem;
+  gap: 0.5rem;
   cursor: pointer;
 }
 
@@ -450,21 +466,10 @@ $lines: 18px;
   outline-offset: 2px;
 }
 
-.sdk-hints__text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-
 .sdk-hints__label {
   color: var(--bulma-text-strong);
   font-size: 0.875rem;
   font-weight: 600;
-}
-
-.sdk-hints__desc {
-  color: var(--bulma-text-weak);
-  font-size: 0.75rem;
 }
 
 // Board: the backgrounds showing through the gaps draw the lines
@@ -522,7 +527,7 @@ $lines: 18px;
 
 .sdk-status {
   min-height: 3em;
-  margin: 0.75rem 0;
+  margin: 1rem 0 0;
   color: var(--bulma-text-weak);
   font-size: 0.875rem;
   text-align: center;
@@ -533,6 +538,8 @@ $lines: 18px;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 0.5rem;
+  // Room for the count badges, which overhang the buttons
+  margin-top: 1rem;
 }
 
 .sdk-pad__button {
